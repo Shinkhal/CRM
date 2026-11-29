@@ -1,3 +1,12 @@
 minicrm.zip
 frappe-crm/
 backend/logs/
+
+# Never commit environment files or local secret material.
+.env
+.env.*
+!.env.example
+!*.env.example
+*.pem
+*.key
+*.p12

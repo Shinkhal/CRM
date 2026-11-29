@@ -178,21 +178,20 @@ PORT=5000
 LOG_LEVEL=INFO
 MONGODB_URI=mongodb+srv://CLUSTER_HOST/?retryWrites=true&w=majority
 MONGODB_DB_NAME=xeno-crm
-REDIS_URL=redis://REDIS_HOST:6379
-JWT_SECRET=<generate-a-random-32-character-secret>
+REDIS_URL=rediss://REDIS_HOST:6379
+JWT_SECRET=<generate-a-random-32+-character-secret>
 REFRESH_TOKEN_SECRET=<generate-a-separate-random-secret>
 CLIENT_URL=https://yourdomain.com
 SERVER_URL=https://api.yourdomain.com
 ALLOWED_ORIGINS=https://yourdomain.com,https://app.yourdomain.com
 GOOGLE_CLIENT_ID=your-google-client-id
 GOOGLE_CLIENT_SECRET=your-google-client-secret
-GOOGLE_GEMINI_API_KEY=your-api-key
 GROQ_API_KEY=your-groq-api-key
 GROQ_MODEL=openai/gpt-oss-120b
 SMTP_HOST=smtp.example.com
 SMTP_PORT=587
 SMTP_USER=your-email@example.com
-SMTP_PASS=your-email-password
+SMTP_PASS=<smtp-password-from-your-provider>
 SMTP_FROM=noreply@yourdomain.com
 ```
 

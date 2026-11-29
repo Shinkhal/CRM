@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 const BASE = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:5000';
+// Generated per run so no fixed credential lives in the repository.
+const PASSWORD = `T${randomBytes(9).toString('hex')}aZ9!`;
 let token = ''; 
 const request = async (path, body) => {
   const res = await fetch(BASE + path, { method: body ? 'POST' : 'GET',
@@ -7,7 +10,7 @@ const request = async (path, body) => {
     ...(body ? { body: JSON.stringify(body) } : {}) });
   return { status: res.status, body: await res.json() };
 };
-let result = await request('/auth/register', { email: `sup_${Date.now()}@test.io`, password: 'REDACTED_TEST_PASSWORD', companyName: 'Suppression Test' });
+let result = await request('/auth/register', { email: `sup_${Date.now()}@test.io`, password: PASSWORD, companyName: 'Suppression Test' });
 assert.equal(result.status, 201); token = result.body.accessToken;
 result = await request('/api/customers', { name: 'Subscriber', email: 'subscriber@example.test' });
 assert.equal(result.status, 201);

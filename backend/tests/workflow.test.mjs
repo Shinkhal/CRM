@@ -5,7 +5,11 @@
  *   node tests/workflow.test.mjs
  */
 
+import { randomBytes } from 'node:crypto';
+
 const BASE = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:5000';
+// Generated per run so no fixed credential lives in the repository.
+const PASSWORD = `T${randomBytes(9).toString('hex')}aZ9!`;
 
 let token = null;
 let passed = 0;
@@ -49,7 +53,7 @@ const run = async () => {
     method: 'POST',
     body: JSON.stringify({
       email,
-      password: 'REDACTED_TEST_PASSWORD',
+      password: PASSWORD,
       companyName: 'Workflow Test Co',
     }),
   });

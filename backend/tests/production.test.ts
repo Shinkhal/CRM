@@ -5,6 +5,7 @@ import { createServer as createHttpServer } from 'node:http';
 import { once } from 'node:events';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { randomBytes } from 'node:crypto';
 // Fixed isolated endpoints; never use the project's database or email credentials.
 Object.assign(process.env, {
   NODE_ENV: 'test', MONGODB_URI: 'mongodb://127.0.0.1:27028/?directConnection=true',
@@ -16,6 +17,8 @@ Object.assign(process.env, {
   GROQ_API_KEY: '', GROQ_MODEL: 'openai/gpt-oss-120b', SMTP_HOST: '127.0.0.1', SMTP_USER: '', SMTP_PASS: '',
   SMTP_FROM: 'test@example.test', SMTP_SECURE: 'false',
 });
+// Generated per run so no fixed credential lives in the repository.
+const TEST_PASSWORD = `T${randomBytes(9).toString('hex')}aZ9!`;
 const messages: string[] = [];
 const smtp = createServer(socket => {
   socket.write('220 test SMTP\r\n');
@@ -123,7 +126,7 @@ await test('production regressions against isolated MongoDB and SMTP', async t =
   });
   await mongoose.connect(env.MONGODB_URI, { dbName: env.MONGODB_DB_NAME, serverSelectionTimeoutMS: 5000 });
   await Promise.all([User.init(), Business.init(), Customer.init(), CampaignDelivery.init(), RefreshSession.init()]);
-  const registration = await request('/auth/register', { email: 'admin@example.test', password: 'REDACTED_TEST_PASSWORD', companyName: 'Tests' });
+  const registration = await request('/auth/register', { email: 'admin@example.test', password: TEST_PASSWORD, companyName: 'Tests' });
   assert.equal(registration.status, 201); token = registration.body.accessToken;
   const businessId = registration.body.business.id; const userId = registration.body.user.id;
   await t.test('refresh rotates once; replay and logout are rejected', async () => {
@@ -201,7 +204,7 @@ await test('production regressions against isolated MongoDB and SMTP', async t =
     const stale = jwt.sign({ email: 'stale@example.test', businessId, role: 'admin' }, env.JWT_SECRET, { expiresIn: '1h' });
     const replacement = jwt.sign({ email: 'stale@example.test', businessId, role: 'viewer' }, env.JWT_SECRET, { expiresIn: '1h' });
     await Business.updateOne({ _id: businessId }, { $push: { pendingInvites: { email: 'stale@example.test', role: 'viewer', token: replacement } } });
-    assert.equal((await request('/auth/accept-invite', { token: stale, password: 'REDACTED_TEST_PASSWORD' })).status, 400);
+    assert.equal((await request('/auth/accept-invite', { token: stale, password: TEST_PASSWORD })).status, 400);
   });
   for (const suite of ['smoke.mjs', 'workflow.test.mjs', 'suppression.mjs']) {
     await t.test(`existing ${suite} against isolated services`, async () => {

@@ -413,11 +413,12 @@ models, not features.
 
 ## 9. Security notes
 
-- `backend/.env` in this environment contains a weak, human-readable
-  `JWT_SECRET` (a weak, human-readable value) and a live Groq API key. The file is
-  gitignored, but the secret should be rotated and generated randomly before any
-  deployment, because it also signs the unsubscribe tokens and the session and
-  refresh tokens.
+- `backend/.env` in this environment previously used a weak, human-readable
+  `JWT_SECRET` and contained a live AI provider key. The file is gitignored, but
+  any value that has ever been stored there should be rotated and generated
+  randomly before deployment, because the same secret also signs unsubscribe
+  tokens, session tokens and refresh tokens. Never commit the file or paste its
+  values into documentation, tests or issue reports.
 - `connect-redis` v9 is being handed an Upstash HTTP client in
   `config/session.ts`. The construction is wrapped in a try/catch that silently
   falls back to the in-memory session store, so **Redis-backed sessions most

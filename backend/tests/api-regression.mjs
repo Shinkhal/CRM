@@ -17,12 +17,13 @@
 import { config } from 'dotenv';
 import mongoose from 'mongoose';
 import argon2 from 'argon2';
-import { createHmac } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 
 config();
 
 const BASE = process.env.API_BASE_URL || 'http://127.0.0.1:5000';
-const PASSWORD = 'REDACTED_TEST_PASSWORD';
+// Generated per run: no reusable credential is stored in the repository.
+const PASSWORD = `T${randomBytes(9).toString('hex')}aZ9!`;
 const stamp = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
 let passed = 0;

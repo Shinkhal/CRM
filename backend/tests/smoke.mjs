@@ -1,4 +1,8 @@
+import { randomBytes } from 'node:crypto';
+
 const BASE = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:5000';
+// Generated per run so no fixed credential lives in the repository.
+const PASSWORD = `T${randomBytes(9).toString('hex')}aZ9!`;
 let token = null;
 const j = async (path, opts = {}) => {
   const res = await fetch(BASE + path, {
@@ -24,7 +28,7 @@ const email = `smoke_${Date.now()}@test.io`;
 
 // 1. register
 let r = await j('/auth/register', { method: 'POST', body: JSON.stringify({
-  email, password: 'REDACTED_TEST_PASSWORD', companyName: 'Smoke Test Co', industry: 'Tech', currency: 'INR' }) });
+  email, password: PASSWORD, companyName: 'Smoke Test Co', industry: 'Tech', currency: 'INR' }) });
 ok('register', r.status === 201, r.body?.message || JSON.stringify(r.body));
 token = r.body?.accessToken;
 
@@ -167,7 +171,7 @@ r = await j('/api/business/team');
 const viewer = (r.body?.users||[]).find(u => u.role === 'viewer');
 if (viewer) {
   r = await j(`/api/business/team/${viewer.user._id}/status`, { method: 'PUT', body: JSON.stringify({ status: 'active' }) });
-  const viewerLogin = await fetch(`${BASE}/auth/login`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email: viewer.user.email, password: 'REDACTED_TEST_PASSWORD' }) });
+  const viewerLogin = await fetch(`${BASE}/auth/login`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email: viewer.user.email, password: PASSWORD }) });
   const viewerBody = await viewerLogin.json();
   if (viewerBody.accessToken) {
     token = viewerBody.accessToken;
@@ -184,7 +188,7 @@ if (viewer) {
 }
 
 // 23. a second email signup must work (the non-sparse googleId index blocked this)
-r = await j('/auth/register', { method: 'POST', body: JSON.stringify({ email: `smoke2_${Date.now()}@test.io`, password: 'REDACTED_TEST_PASSWORD', companyName: 'Second Co' }) });
+r = await j('/auth/register', { method: 'POST', body: JSON.stringify({ email: `smoke2_${Date.now()}@test.io`, password: PASSWORD, companyName: 'Second Co' }) });
 ok('second email signup succeeds (googleId index fixed)', r.status === 201, r.body?.message || JSON.stringify(r.body).slice(0,200));
 
 console.log(`\n${passed} passed, ${failed} failed`);

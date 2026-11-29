@@ -267,6 +267,12 @@ VITE_SALES_EMAIL=sales@yourcompany.com   # inbox for workspace requests
 
 ➡️ [http://localhost:5173](http://localhost:5173)
 
+### Render backend (no compile step)
+
+For the backend web service, set **Root Directory** to `backend`, **Build
+Command** to `npm install`, and **Start Command** to `npm run dev`. Configure
+the backend environment variables in Render before deploying.
+
 ### Verification
 
 ```bash

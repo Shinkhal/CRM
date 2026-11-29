@@ -75,6 +75,14 @@ durable flag is `User.isPlatformAdmin`.
 npm run dev
 ```
 
+### Deploy on Render without a compile step
+
+Set the Render service's **Root Directory** to `backend`, **Build Command** to
+`npm install`, and **Start Command** to `npm run dev`. `tsx` is a production
+dependency so the dev command remains available when Render omits development
+dependencies. Configure the required environment variables in Render's
+dashboard before deploying.
+
 ---
 
 ## 📬 API Endpoints

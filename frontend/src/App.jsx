@@ -24,6 +24,8 @@ const Leads = lazy(() => import("./pages/Leads.jsx"));
 const Forecast = lazy(() => import("./pages/Forecast.jsx"));
 const PipelineSettings = lazy(() => import("./pages/PipelineSettings.jsx"));
 const Workflows = lazy(() => import("./pages/Workflows.jsx"));
+const PlatformAdmin = lazy(() => import("./pages/PlatformAdmin.jsx"));
+import PlatformAdminRoute from "./routes/PlatformAdminRoute.jsx";
 import AppLayout from "./components/AppLayout.jsx";
 
 import { ToastContainer } from "react-toastify";
@@ -117,10 +119,21 @@ function App() {
             )
           }
         />
-        <Route path="/login" element={accessToken ? <Navigate to="/home" replace /> : <AuthPage initialTab="login" />} />
-        <Route path="/register" element={accessToken ? <Navigate to="/home" replace /> : <AuthPage initialTab="register" />} />
+        <Route path="/login" element={accessToken ? <Navigate to="/home" replace /> : <AuthPage />} />
+        {/* Self-serve signup is closed; onboarding is sales-assisted. */}
+        <Route path="/register" element={<Navigate to="/login" replace />} />
         <Route path="/auth-success" element={<AuthSuccess />} />
         <Route path="/accept-invite" element={<AcceptInvite />} />
+
+        {/* Cross-tenant platform console */}
+        <Route
+          path="/platform"
+          element={
+            <PlatformAdminRoute>
+              <PlatformAdmin />
+            </PlatformAdminRoute>
+          }
+        />
 
         {/* Authenticated Workspace with Persistent Sidebar Layout */}
         <Route

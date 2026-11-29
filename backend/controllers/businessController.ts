@@ -402,7 +402,7 @@ export const MODULE_CATALOG = [
     category: 'Intelligence',
     icon: 'Sparkles',
     badge: 'AI Pro',
-    summary: 'Deep data analysis powered by Google Gemini generating actionable revenue expansion strategies.',
+    summary: 'Deep data analysis powered by Groq GPT-OSS generating actionable revenue expansion strategies.',
     features: [
       'Automated 3-point business growth roadmaps',
       'AI marketing copy generation',

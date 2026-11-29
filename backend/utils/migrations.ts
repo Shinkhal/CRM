@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import Business from '../models/business.js';
 import { Campaign } from '../models/Campaign.js';
 import { CommunicationLog } from '../models/CommunicationLog.js';
 import { logger } from './logger.js';
@@ -177,6 +178,27 @@ export const runMigrations = async (): Promise<void> => {
 
     await backfillCampaignTenant();
     await backfillCommunicationLogTenant();
+
+    /**
+     * Tenants created before the platform console do not carry a lifecycle
+     * status or plan. Without this backfill a query for `status: 'active'`
+     * would hide every legacy workspace.
+     */
+    const statusBackfill = await Business.updateMany(
+      { status: { $exists: false } },
+      { $set: { status: 'active' } }
+    );
+    const planBackfill = await Business.updateMany(
+      { plan: { $exists: false } },
+      { $set: { plan: 'starter' } }
+    );
+    if (statusBackfill.modifiedCount > 0 || planBackfill.modifiedCount > 0) {
+      logger.info('Backfilled workspace lifecycle fields', {
+        status: statusBackfill.modifiedCount,
+        plan: planBackfill.modifiedCount,
+        service: 'migrations',
+      });
+    }
   } catch (error) {
     // A failed migration must not stop the server from starting: the
     // application still works, it just keeps the legacy index.

@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/errorHandler.js';
+import { isPlatformAdminUser } from '../utils/platformAdmin.js';
 import { UserRole } from '../types/index.js';
 
 interface JwtPayload {
@@ -38,12 +39,33 @@ export const protect = async (req: Request, res: Response, next: NextFunction) =
       );
     }
 
+    const business = user.business as
+      | { _id?: unknown; status?: string }
+      | null
+      | undefined;
+    const isPlatformAdmin = isPlatformAdminUser(user);
+
+    /**
+     * A suspended tenant blocks every member immediately. Tokens are short
+     * lived, but the middleware re-reads the user and tenant on every request
+     * so a suspension does not wait for the access token to expire.
+     */
+    if (business && business.status && business.status !== 'active' && !isPlatformAdmin) {
+      return next(
+        new AppError(
+          'This workspace has been suspended. Please contact your administrator or support.',
+          403
+        )
+      );
+    }
+
     req.user = {
       id: String(user._id),
       email: user.email,
       name: user.name,
       role: user.role,
       businessId: user.business?._id ? String(user.business._id) : '',
+      isPlatformAdmin,
     };
 
     next();

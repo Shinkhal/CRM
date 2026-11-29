@@ -205,7 +205,7 @@ const Home = () => {
     },
     {
       title: 'AI Growth Insights',
-      desc: 'Gemini-powered deal velocity forecasts and customer churn signals.',
+      desc: 'Groq GPT-OSS deal velocity forecasts and customer churn signals.',
       icon: Sparkles,
       color: 'text-purple-600',
       bg: 'bg-purple-50 group-hover:bg-purple-600 group-hover:text-white',
@@ -340,7 +340,7 @@ const Home = () => {
           <div className="overflow-hidden">
             <div className="text-[11px] font-medium text-slate-500">AI Engine</div>
             <div className="text-xs font-bold text-slate-800 truncate">
-              Gemini Signals Ready
+              GPT-OSS Signals Ready
             </div>
           </div>
         </Card>
@@ -427,7 +427,7 @@ const Home = () => {
 
       {/* AI Intelligence Spotlight & Workspace Status */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Gemini AI Summary Card */}
+        {/* Groq GPT-OSS Summary Card */}
         <div className="lg:col-span-2 p-6 sm:p-7 rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white border border-slate-800 shadow-md relative overflow-hidden flex flex-col justify-between">
           <div className="relative z-10">
             <div className="flex items-center gap-2 mb-3">
@@ -435,7 +435,7 @@ const Home = () => {
                 <Sparkles className="w-5 h-5 text-purple-300" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-white">Gemini AI Executive Intelligence</h3>
+                <h3 className="text-lg font-bold text-white">Groq GPT-OSS Executive Intelligence</h3>
                 <p className="text-xs text-slate-300">Continuous business analytics & pipeline recommendations</p>
               </div>
             </div>

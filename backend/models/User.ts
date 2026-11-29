@@ -11,6 +11,12 @@ export interface IUser {
   image?: string;
   role: UserRole;
   status: UserStatus;
+  /**
+   * Platform (super) administrator. This is intentionally not a `UserRole`:
+   * tenant roles are scoped by `business`, while a platform administrator
+   * operates across every tenant.
+   */
+  isPlatformAdmin?: boolean;
   isEmailVerified: boolean;
   lastLoginAt?: Date;
   resetPasswordToken?: string;
@@ -52,6 +58,7 @@ const userSchema = new mongoose.Schema<IUser>(
       default: 'active',
       index: true,
     },
+    isPlatformAdmin: { type: Boolean, default: false, index: true },
     isEmailVerified: { type: Boolean, default: true },
     lastLoginAt: { type: Date },
     resetPasswordToken: { type: String },

@@ -37,8 +37,14 @@ const rawEnv = {
   RATE_LIMIT_AUTH_MAX: process.env.RATE_LIMIT_AUTH_MAX ?? (process.env.NODE_ENV === 'production' ? '20' : '200'),
   RATE_LIMIT_AI_MAX: process.env.RATE_LIMIT_AI_MAX ?? (process.env.NODE_ENV === 'production' ? '40' : '300'),
   REFRESH_TOKEN_SECRET: process.env.REFRESH_TOKEN_SECRET ?? '',
-  GOOGLE_GEMINI_API_KEY: process.env.GOOGLE_GEMINI_API_KEY ?? '',
-  GEMINI_MODEL: process.env.GEMINI_MODEL ?? '',
+  /**
+   * AI generation moved from Gemini to Groq's OpenAI-compatible endpoint.
+   * The model defaults to GPT-OSS; an operator can override it without a
+   * code change.
+   */
+  GROQ_API_KEY: process.env.GROQ_API_KEY ?? '',
+  GROQ_MODEL: process.env.GROQ_MODEL ?? '',
+  GROQ_BASE_URL: process.env.GROQ_BASE_URL ?? 'https://api.groq.com/openai/v1',
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? '',
   GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET ?? '',
   SMTP_HOST: process.env.SMTP_HOST ?? 'smtp-relay.brevo.com',
@@ -50,7 +56,13 @@ const rawEnv = {
     process.env.SMTP_FROM ?? process.env.SMTP_USER ?? process.env.EMAIL_USER ?? '',
   WHATSAPP_API_URL: process.env.WHATSAPP_API_URL ?? '',
   WHATSAPP_API_KEY: process.env.WHATSAPP_API_KEY ?? '',
-  ALLOW_DEMO_LOGIN: process.env.ALLOW_DEMO_LOGIN ?? 'false',
+  /**
+   * Platform (super) administrators are identified by the database flag on
+   * the user document and/or this comma separated allow list. The allow list
+   * makes it possible to bootstrap the first platform administrator without
+   * editing the database by hand.
+   */
+  PLATFORM_ADMIN_EMAILS: process.env.PLATFORM_ADMIN_EMAILS ?? '',
   WORKFLOW_RESUME_INTERVAL_MS: process.env.WORKFLOW_RESUME_INTERVAL_MS ?? '',
   WORKFLOW_OVERDUE_SWEEP_INTERVAL_MS: process.env.WORKFLOW_OVERDUE_SWEEP_INTERVAL_MS ?? '',
 };
@@ -81,8 +93,9 @@ const envSchema = z.object({
   RATE_LIMIT_AI_MAX: z.coerce.number().int().positive(),
   JWT_SECRET: z.string().min(SECRET_MIN_LENGTH, `JWT_SECRET must be at least ${SECRET_MIN_LENGTH} characters`),
   REFRESH_TOKEN_SECRET: z.string().min(SECRET_MIN_LENGTH, `REFRESH_TOKEN_SECRET must be at least ${SECRET_MIN_LENGTH} characters`),
-  GOOGLE_GEMINI_API_KEY: z.string(),
-  GEMINI_MODEL: z.string(),
+  GROQ_API_KEY: z.string(),
+  GROQ_MODEL: z.string(),
+  GROQ_BASE_URL: z.string().url(),
   GOOGLE_CLIENT_ID: z.string(),
   GOOGLE_CLIENT_SECRET: z.string(),
   SMTP_HOST: z.string().min(1),
@@ -93,7 +106,7 @@ const envSchema = z.object({
   SMTP_FROM: z.string(),
   WHATSAPP_API_URL: z.string(),
   WHATSAPP_API_KEY: z.string(),
-  ALLOW_DEMO_LOGIN: z.enum(['', '0', '1', 'false', 'true']).transform(value => value === 'true' || value === '1'),
+  PLATFORM_ADMIN_EMAILS: z.string(),
   WORKFLOW_RESUME_INTERVAL_MS: z.string(),
   WORKFLOW_OVERDUE_SWEEP_INTERVAL_MS: z.string(),
 });
@@ -157,7 +170,7 @@ const SENSITIVE_KEYS = new Set([
   'UPSTASH_REDIS_REST_TOKEN',
   'SMTP_PASS',
   'WHATSAPP_API_KEY',
-  'GOOGLE_GEMINI_API_KEY',
+  'GROQ_API_KEY',
   'GOOGLE_CLIENT_SECRET',
 ]);
 

@@ -144,11 +144,9 @@ r = await j('/api/search?q=acme');
 ok('search endpoint requires auth', r.status === 401, `status=${r.status}`);
 token = saved;
 
-// 20. demo login guard is off in dev (expected 200) but production blocked
+// 20. the public demo endpoint is gone; tenants are provisioned from the platform console
 r = await j('/auth/demo-login', { method: 'POST', body: JSON.stringify({ role: 'admin' }) });
-ok('demo login works in development', r.status === 200, r.body?.message);
-r = await j('/auth/demo-login', { method: 'POST', body: JSON.stringify({ role: 'manager' }) });
-ok('second demo login (different role) works', r.status === 200, r.body?.message);
+ok('demo login endpoint removed', r.status === 404, `status=${r.status} ${r.body?.message || ''}`);
 // 21. custom field validation + required enforcement
 r = await j('/api/business/custom-fields', { method: 'POST', body: JSON.stringify({ entity: 'bogus', label: 'X' }) });
 ok('custom field rejects an invalid entity', r.status === 400, r.body?.message);

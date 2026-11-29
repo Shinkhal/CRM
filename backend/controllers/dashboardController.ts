@@ -9,6 +9,41 @@ import { asyncHandler, AppError } from '../utils/errorHandler.js';
 import { logger } from '../utils/logger.js';
 
 /**
+ * Redis is an optimisation, never a dependency of a read path.
+ *
+ * The dashboard used to call the Redis client directly. When the configured
+ * Redis endpoint was unreachable the client threw and a core read endpoint
+ * answered 500, even though the application deliberately tolerates a Redis
+ * outage at boot. These helpers degrade to a cache miss instead.
+ */
+const readCache = async <T>(key: string): Promise<T | null> => {
+  try {
+    const cached = await redisClient.get(key);
+    if (!cached || typeof cached !== 'string') return null;
+    return JSON.parse(cached) as T;
+  } catch (error) {
+    logger.warn('Dashboard cache read failed, falling back to the database', {
+      key,
+      error: error instanceof Error ? error.message : String(error),
+      service: 'dashboardController',
+    });
+    return null;
+  }
+};
+
+const writeCache = async (key: string, value: unknown, ttlSeconds: number): Promise<void> => {
+  try {
+    await (redisClient as any).set(key, JSON.stringify(value), { ex: ttlSeconds });
+  } catch (error) {
+    logger.warn('Dashboard cache write failed, continuing without the cache', {
+      key,
+      error: error instanceof Error ? error.message : String(error),
+      service: 'dashboardController',
+    });
+  }
+};
+
+/**
  * Clears the cached dashboard aggregates. Customer and order writes change
  * revenue and contact counts, so a stale cache would show the old numbers
  * for the whole TTL.
@@ -36,9 +71,9 @@ export const getDashboardSummary = asyncHandler(async (req: Request, res: Respon
   }
 
   const cacheKey = `dashboard:summary:${businessId}`;
-  const cached = await redisClient.get(cacheKey);
-  if (cached && typeof cached === 'string') {
-    return res.json({ source: 'cache', ...JSON.parse(cached) });
+  const cached = await readCache<Record<string, unknown>>(cacheKey);
+  if (cached) {
+    return res.json({ source: 'cache', ...cached });
   }
 
   /**
@@ -77,7 +112,7 @@ export const getDashboardSummary = asyncHandler(async (req: Request, res: Respon
     messagesFailed: statusCounts.FAILED || 0,
   };
 
-  await (redisClient as any).set(cacheKey, JSON.stringify(summary), { ex: 300 });
+  await writeCache(cacheKey, summary, 300);
 
   res.json({ source: 'db', ...summary });
 });
@@ -98,9 +133,9 @@ export const getGrowthInsights = asyncHandler(async (req: Request, res: Response
   }
 
   const cacheKey = `dashboard:insights:${businessId}`;
-  const cached = await redisClient.get(cacheKey);
-  if (cached && typeof cached === 'string') {
-    return res.json({ source: 'cache', ...JSON.parse(cached) });
+  const cached = await readCache<Record<string, unknown>>(cacheKey);
+  if (cached) {
+    return res.json({ source: 'cache', ...cached });
   }
 
   const queryTimeout = 10000; // 10 seconds
@@ -171,7 +206,7 @@ export const getGrowthInsights = asyncHandler(async (req: Request, res: Response
     };
     // The empty result was returned without being cached, so every request
     // re-queried the database.
-    await (redisClient as any).set(cacheKey, JSON.stringify(emptyResponse), { ex: 900 });
+    await writeCache(cacheKey, emptyResponse, 900);
     return res.json({ source: 'db', ...emptyResponse });
   }
 
@@ -196,7 +231,7 @@ export const getGrowthInsights = asyncHandler(async (req: Request, res: Response
     },
   };
 
-  await (redisClient as any).set(cacheKey, JSON.stringify(response), { ex: 900 });
+  await writeCache(cacheKey, response, 900);
 
   res.json({ source: 'db', ...response });
 });

@@ -21,6 +21,21 @@ export const createOrder = asyncHandler(async (req: Request, res: Response) => {
 
   const numericAmount = Number(amount);
 
+  /**
+   * The customer has to exist inside the caller's tenant before the order is
+   * persisted. The previous implementation saved the order first and only
+   * then attempted to increment the contact counters, so an unknown id left
+   * an orphan order behind and returned 201.
+   */
+  const customer = await Customer.findOne({
+    _id: customerId,
+    business: req.user.businessId,
+  }).select('_id');
+
+  if (!customer) {
+    throw new AppError('Customer not found', 404);
+  }
+
   const order = new Order({
     customerId,
     amount: numericAmount,

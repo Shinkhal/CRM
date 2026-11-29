@@ -24,30 +24,15 @@ export const AuthProvider = ({ children }) => {
     return res.data;
   };
 
-  const register = async (registrationData) => {
-    const res = await axios.post(
-      `${import.meta.env.VITE_BACKEND_URL}/auth/register`,
-      registrationData,
-      { withCredentials: true }
-    );
-    updateAccessToken(res.data.accessToken);
-    return res.data;
-  };
-
+  /**
+   * Public self-serve registration and the demo shortcut are intentionally
+   * absent. Workspaces are provisioned from the platform console; people who
+   * need an account are sent to contact sales or join through an invitation.
+   */
   const acceptInvite = async ({ token, name, password }) => {
     const res = await axios.post(
       `${import.meta.env.VITE_BACKEND_URL}/auth/accept-invite`,
       { token, name, password },
-      { withCredentials: true }
-    );
-    updateAccessToken(res.data.accessToken);
-    return res.data;
-  };
-
-  const demoLogin = async (role = 'admin') => {
-    const res = await axios.post(
-      `${import.meta.env.VITE_BACKEND_URL}/auth/demo-login`,
-      { role },
       { withCredentials: true }
     );
     updateAccessToken(res.data.accessToken);
@@ -73,9 +58,7 @@ export const AuthProvider = ({ children }) => {
         setAccessToken: updateAccessToken,
         loading,
         login,
-        register,
         acceptInvite,
-        demoLogin,
         logout,
       }}
     >

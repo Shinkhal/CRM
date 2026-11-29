@@ -178,7 +178,7 @@ Maintainability, not a defect. Seven files carry most of the complexity:
 | `services/workflowActions.ts` | 680 | Ten actions, each with its own parameters. |
 | `utils/expression.ts` | 605 | Tokeniser, parser, evaluator. Cohesive, and the size is justified. |
 | `services/workflowEngine.ts` | 572 | Event bus, matching, step execution, run lifecycle. |
-| `controllers/authController.ts` | 533 | Register, login, invite, refresh, profile, demo. |
+| `controllers/authController.ts` | ~500 | Register (API), login, invite, refresh, profile, logout. |
 | `controllers/customerController.ts` | 516 | CRUD, leads, conversion, scoring, overview. |
 
 The natural split for `businessController.ts` is `moduleController`,

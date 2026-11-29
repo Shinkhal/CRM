@@ -114,7 +114,7 @@ export const productionConfig = {
     'ALLOWED_ORIGINS', // CORS origins
     'GOOGLE_CLIENT_ID', // OAuth
     'GOOGLE_CLIENT_SECRET', // OAuth
-    'GOOGLE_GEMINI_API_KEY', // AI service
+    'GROQ_API_KEY', // AI service (Groq GPT-OSS)
     'SMTP_HOST', // Email service
     'SMTP_PORT', // Email service port
     'SMTP_USER', // Email credentials

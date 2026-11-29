@@ -46,6 +46,7 @@ import searchRoutes from './routes/searchRoutes.js';
 import unsubscribeRoutes from './routes/unsubscribeRoutes.js';
 import workflowRoutes from './routes/workflowRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import platformRoutes from './routes/platformRoutes.js';
 
 const bootstrap = async () => {
   try {
@@ -150,6 +151,9 @@ const bootstrap = async () => {
     app.use('/api/search', searchRoutes);
     app.use('/api/workflows', workflowRoutes);
     app.use('/api/notifications', notificationRoutes);
+
+    // Cross-tenant platform console (workspace provisioning and support).
+    app.use('/api/platform', platformRoutes);
 
     // Public: the one-click unsubscribe link inside a campaign email.
     app.use('/api/unsubscribe', unsubscribeRoutes);

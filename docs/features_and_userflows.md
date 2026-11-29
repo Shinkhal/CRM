@@ -13,7 +13,7 @@ This document details all features of the modular SaaS CRM platform and outlines
   2. `organizations`: B2B accounts, multi-contact linking, corporate revenues.
   3. `campaigns`: Marketing broadcast campaigns, audience segmentation.
   4. `orders`: Purchase tracking, customer lifetime value updates.
-  5. `ai_insights`: Google Gemini AI growth roadmaps and marketing suggestions.
+  5. `ai_insights`: Groq GPT-OSS AI growth roadmaps and marketing suggestions.
   6. `tasks`: Action items, follow-up calls, reminders, and checklist statuses.
 - **Dynamic Navigation**: Navigation links, routes, and action buttons dynamically render based on active modules.
 
@@ -65,8 +65,8 @@ This document details all features of the modular SaaS CRM platform and outlines
 ### 📈 9. AI Growth Intelligence (`/reports`)
 
 > **This cycle:** the AI routes now require an authenticated, write-capable caller, and
-> the Gemini model identifier falls back through a candidate list because
-> `gemini-2.0-flash` was retired.
+> the model identifier falls back through a candidate list because provider
+> model names are retired; set `GROQ_MODEL` to pin a specific GPT-OSS model.
 
 ### 🔥 10. Lead Lifecycle & Scoring (`/leads`)
 
@@ -96,7 +96,7 @@ This document details all features of the modular SaaS CRM platform and outlines
 
 > **This cycle:** the command palette (Cmd/Ctrl+K) queries contacts, deals, accounts and
 > tasks in one call, instead of only matching navigation entries.
-- **Gemini AI Integration**: Analyzes revenue trends, order velocity, and customer spending habits to generate an actionable 3-point business growth plan.
+- **Groq GPT-OSS AI Integration**: Analyzes revenue trends, order velocity, and customer spending habits to generate an actionable 3-point business growth plan.
 
 ---
 

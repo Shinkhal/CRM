@@ -2,6 +2,7 @@ import argon2 from 'argon2';
 import jwt from 'jsonwebtoken';
 import { Response } from 'express';
 import { env } from '../config/env.js';
+import { isPlatformAdminUser } from '../utils/platformAdmin.js';
 
 export const hashPassword = async (password: string): Promise<string> => {
   return argon2.hash(password, {
@@ -26,6 +27,7 @@ export const generateAccessToken = (user: {
   name?: string;
   role: string;
   business?: any;
+  isPlatformAdmin?: boolean;
 }): string => {
   const businessId = user.business?._id || user.business;
   return jwt.sign(
@@ -35,6 +37,7 @@ export const generateAccessToken = (user: {
       name: user.name,
       role: user.role,
       businessId,
+      isPlatformAdmin: isPlatformAdminUser(user),
     },
     env.JWT_SECRET,
     { expiresIn: '15m' }

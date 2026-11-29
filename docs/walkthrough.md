@@ -78,17 +78,21 @@ We implemented an enterprise-grade multi-tenant onboarding & authentication syst
   - Member status: `active`, `suspended`, `deactivated`.
   - The `protect` middleware strictly enforces `user.status === 'active'`. If an employee is suspended or terminated by their admin, their active JWT sessions are immediately invalidated on their next request.
 
-### 🏢 Self-Service Company Registration & Invite Flow
-- **Self-Service Company Sign-Up** (`POST /api/auth/register`):
-  - In one atomic workflow, creates the `Business` tenant and provisions the initial user as the primary `admin`.
+### 🏢 Sales-Assisted Onboarding & Invite Flow
+- **Platform-provisioned workspaces** (`POST /api/platform/businesses`):
+  - A platform administrator creates the organization and its first `admin` account
+    from the `/platform` console. Public self-service signup is disabled; the website
+    routes prospective customers to contact sales.
 - **Employee Invitation & Onboarding** ([AcceptInvite.jsx](file:///run/media/shinkhal/New%20Volume/PROJECTS/CRM/frontend/src/pages/AcceptInvite.jsx), `POST /api/auth/accept-invite`):
   - When invited by an admin, employees receive an invitation link.
   - They complete their account setup by setting their full name and a secure password (with real-time password strength meter).
   - Automatically joins their assigned tenant with their assigned role (`admin`, `manager`, `viewer`).
-- **1-Click Instant Demo Access** (`POST /api/auth/demo-login`):
-  - Pre-seeded frictionless access for testing as `admin`, `manager`, or `viewer` without entering credentials.
+- **Demo access removed**:
+  - The old `POST /auth/demo-login` shortcut no longer exists. It handed out a session
+    for a real tenant, so it was removed instead of being conditional on an env flag.
 - **Google OAuth**:
-  - Maintained as a 1-click alternative authentication option.
+  - Sign-in for existing accounts and invited users. A Google account that is not yet
+    known is redirected to contact sales instead of silently creating a new tenant.
 
 ### 👥 Team Member Lifecycle Management UI ([Team.jsx](file:///run/media/shinkhal/New%20Volume/PROJECTS/CRM/frontend/src/pages/Team.jsx))
 - Direct status management for Admins: `Active`, `Suspended`, `Deactivated`.
@@ -104,14 +108,14 @@ We removed all legacy "Mini CRM" artifacts and elevated the entire application t
 ### 🌟 High-Converting Enterprise Landing Page ([LandingPage.jsx](file:///run/media/shinkhal/New%20Volume/PROJECTS/CRM/frontend/src/pages/LandingPage.jsx))
 - **Hero & Branding**: Rebranded to **CRM Pro Enterprise** with ambient radial glow, dynamic product pills, and modern typography.
 - **Interactive Kanban Showcase**: Live browser-frame preview demonstrating the sales pipeline with deal revenue counters and hot deal chips.
-- **Enterprise Capabilities Grid**: Showcases Visual Pipeline, B2B Accounts, Gemini AI Intelligence, Omnichannel Campaigns, Modular App Store, and Argon2id Security.
+- **Enterprise Capabilities Grid**: Showcases Visual Pipeline, B2B Accounts, Groq GPT-OSS AI Intelligence, Omnichannel Campaigns, Modular App Store, and Argon2id Security.
 - **Social Proof & Metrics**: Highlights ₹45M+ pipeline volume, 65MB Argon2id encryption, and 99.9% uptime SLA.
 
 ### 📊 Executive Cockpit Dashboard ([Home.jsx](file:///run/media/shinkhal/New%20Volume/PROJECTS/CRM/frontend/src/pages/Home.jsx))
 - **Executive Welcome Banner**: Personalized greeting, live organization context, role tag, and quick-action shortcuts (`+ Open Pipeline`, `+ Add Customer`).
 - **Financial & Operational KPIs**: Total revenue (with currency formatting), active customer count, processed orders, and delivery success rate with trend indicators.
 - **Application Hub Launchpad**: Direct interactive cards to all active modules (Pipeline, B2B Accounts, Tasks, Campaigns, Reports, Team, App Store) without page reloads.
-- **Gemini AI Intelligence Spotlight**: Highlights real-time predictive insights with 1-click jump to full analytics.
+- **Groq GPT-OSS AI Intelligence Spotlight**: Highlights real-time predictive insights with 1-click jump to full analytics.
 - **Tenancy & Security Card**: Live connection and isolation indicators.
 
 ### 👥 Modern Customer & Contact Hub ([Customers.jsx](file:///run/media/shinkhal/New%20Volume/PROJECTS/CRM/frontend/src/pages/Customers.jsx))

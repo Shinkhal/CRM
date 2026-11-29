@@ -181,7 +181,7 @@ Legend: ● full · ◐ partial · ○ absent
 | Data import | ● | ● | ● | ○ | ○ |
 | Reporting dashboards | ● | ● | ◐ | ◐ | ◐ |
 | API + webhooks + API keys | ● | ● | ● | ◐ (no keys/webhooks) | ◐ |
-| Embedded AI | ● Zia | ● Breeze | ○ | ◐ Gemini | ◐ Gemini |
+| Embedded AI | ● Zia | ● Breeze | ○ | ◐ GPT-OSS | ◐ GPT-OSS |
 | Global search | ● | ● | ● | ◐ (nav-only) | ● |
 | Saved views / filters | ● | ● | ● View Settings | ○ | ○ |
 | i18n | ● 28 languages | ● | ● | ○ | ○ |
@@ -342,9 +342,9 @@ running the new code against the real database, not by reading the source.
 | Campaign segmentation never worked | The frontend sent `spent` / `orders` while the backend read `totalSpend` / `totalOrders`, **and** the request sanitiser stripped every `$`-prefixed key so `$gt` never reached the controller. The feature either targeted every customer or none. | A closed, vendor-neutral rule DSL (`{ totalSpend: { gte: 1000 } }`) with server-side validation, plus a server-side audience preview endpoint so preview and launch use the same query |
 | `GET /api/tasks?dealId=` ignored the filter | The deal drawer showed **every** task in the tenant | `dealId`, `customerId`, `assignedTo`, `overdue` and `search` filters implemented |
 | Profile page called `/api/auth/me` | The backend mounts auth at `/auth`, so the page always errored | A second axios instance for non-`/api` routes |
-| AI endpoints had no authentication | Anyone could spend the Gemini quota | `protect` + `authorize` on both AI routes |
-| `demoLogin` was enabled in production | One-click admin access to a real tenant | Blocked in production unless `ALLOW_DEMO_LOGIN` is set |
-| `gemini-2.0-flash` was retired | Every AI call failed with a 404 | Ordered model fallback list, with the model configurable via `GEMINI_MODEL` |
+| AI endpoints had no authentication | Anyone could spend the AI quota | `protect` + `authorize` on both AI routes |
+| `demoLogin` issued a real tenant session | One-click admin access to production data | Endpoint removed; workspaces are provisioned from the platform console |
+| `gemini-2.0-flash` was retired | Every AI call failed with a 404 | Migrated to Groq GPT-OSS via the OpenAI-compatible endpoint, with a configurable model fallback |
 | Growth insights fallback loop was unbounded | The request could hang forever when a fallback line was already present | Bounded fill |
 | Health check compared heap to host RAM | The 85% degradation threshold could never fire | RSS against total memory |
 | Morgan response-time token always logged `0` | Every access log showed a zero duration | A start-time stamp middleware |
@@ -414,7 +414,7 @@ models, not features.
 ## 9. Security notes
 
 - `backend/.env` in this environment contains a weak, human-readable
-  `JWT_SECRET` (a weak, human-readable value) and a live Gemini API key. The file is
+  `JWT_SECRET` (a weak, human-readable value) and a live Groq API key. The file is
   gitignored, but the secret should be rotated and generated randomly before any
   deployment, because it also signs the unsubscribe tokens and the session and
   refresh tokens.

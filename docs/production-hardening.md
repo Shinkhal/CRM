@@ -23,7 +23,7 @@ The authentication, campaign delivery, frontend session, and dependency findings
 2. MongoDB must be a replica set or compatible managed cluster for invitation transactions. Allow the `RefreshSession` TTL index and campaign job index to be created.
 3. Keep a backend process running: its campaign worker polls MongoDB. Multiple processes coordinate recipient claims through MongoDB. A scale-to-zero host cannot process work while all instances are stopped.
 4. Set public HTTPS URLs, the frontend build-time `VITE_BACKEND_URL`, allowed origins, separate signing secrets, and production Upstash session credentials. Validate secure cookies and OAuth redirects on the actual deployment domains.
-5. Confirm live Google OAuth, SMTP delivery and Gemini requests in staging. Tests use a synthetic Google profile, local SMTP sink, and a local Redis HTTP-protocol stub; they do not verify vendor credentials or provider behavior.
+5. Confirm live Google OAuth, SMTP delivery and Groq GPT-OSS requests in staging. Tests use a synthetic Google profile, local SMTP sink, and a local Redis HTTP-protocol stub; they do not verify vendor credentials or provider behavior.
 6. Existing backend `any` lint warnings remain technical debt. They are not suppressed; strict TypeScript compilation and lint error checks pass.
 
 ## Reproducing checks

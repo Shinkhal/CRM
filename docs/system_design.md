@@ -28,7 +28,7 @@ graph TD
         I[Marketing & Campaign Processor]
         J[Task & Activity Manager]
         K[Dynamic Custom Fields Engine]
-        L[Google Gemini AI Synthesizer]
+        L[Groq GPT-OSS AI Synthesizer]
         M[Workflow Automation Engine]
     end
 
@@ -63,6 +63,7 @@ The platform enforces **Logical Multi-Tenancy with Tenant-Scoped Query Isolation
    - Every user belongs to a `Business` tenant (`user.businessId`).
    - Requests are authenticated via JWT bearer tokens containing `{ id, email, role, businessId }`.
    - The auth middleware verifies the JWT signature, **re-reads the user from MongoDB** so a role, status or tenant change takes effect immediately, blocks non-active accounts, and injects `req.user` into the Express execution context. Redis is used for caching and for the session store, not for token validation.
+   - A suspended or archived `Business` blocks logins, token refreshes and every authenticated request for its members. A platform administrator (`User.isPlatformAdmin`, optionally bootstrapped through `PLATFORM_ADMIN_EMAILS`) is exempt and gains the cross-tenant `/api/platform` routes; this is deliberately not a tenant `role`.
 
 2. **Database Isolation**:
    - All tenant-specific collections (`Customer`, `Deal`, `Organization`, `Task`, `Note`, `Order`, `Campaign`, `CommunicationLog`, `Pipeline`, `AuditLog`, `EmailTemplate`, `Suppression`) include an indexed `business: ObjectId` reference to the `Business` model. `Campaign` and `CommunicationLog` previously used a `businessId` field; a boot-time migration backfilled the value and the legacy field is now read-only.
@@ -102,6 +103,8 @@ erDiagram
         ObjectId _id
         string name
         string industry
+        string status "active | suspended | archived"
+        string plan "starter | professional | enterprise"
         ObjectId owner
         string[] enabledModules
         json settings
@@ -308,13 +311,14 @@ The application defines 3 role tiers:
 - **HTTP Security Headers**: Helmet's default CSP plus X-Frame-Options, HSTS and
   X-Content-Type-Options. The CSP is not yet configured for this app's asset origins.
 - **Authenticated AI**: the AI routes require a valid session and a write-capable role,
-  so an anonymous caller cannot spend the Gemini quota.
-- **Demo login guard**: `/auth/demo-login` returns `403` in production unless
-  `ALLOW_DEMO_LOGIN` is explicitly set.
+  so an anonymous caller cannot spend the AI quota.
+- **No public demo endpoint**: `/auth/demo-login` was removed rather than gated by an
+  environment flag. Workspaces are only created by a platform administrator or
+  reached through an invitation.
 - **Rate Limiting** (configurable, defaults shown):
   - Global limiter: 300 requests per 15 minutes in production (1500 in development).
   - Auth limiter: 20 attempts per 15 minutes in production (200 in development).
-  - AI Gemini synthesis limiter: 40 calls per 15 minutes in production (300 in development).
+  - AI synthesis limiter: 40 calls per 15 minutes in production (300 in development).
 - **Tenant scoped uniqueness**: contact email addresses are unique **per tenant**
   (`{ business, email }`), not globally, so two workspaces can hold the same contact.
 - **Unsubscribe compliance**: campaign mail carries a `List-Unsubscribe` header and a

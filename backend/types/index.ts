@@ -7,6 +7,8 @@ export interface AuthUser {
   /** Empty string when the user is not attached to a tenant yet. */
   businessId: string;
   name?: string;
+  /** Cross-tenant platform console access. */
+  isPlatformAdmin?: boolean;
 }
 
 declare global {

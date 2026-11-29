@@ -17,6 +17,7 @@ import {
 } from '../utils/authSecurity.js';
 import { UserRole } from '../types/index.js';
 import { assertEmail, assertString } from '../utils/validation.js';
+import { isPlatformAdminUser } from '../utils/platformAdmin.js';
 
 // ----------------------------------------------------
 // 1. Register a new Company & Admin Account
@@ -110,6 +111,7 @@ export const register = asyncHandler(async (req: Request, res: Response) => {
       email: user.email,
       role: user.role,
       status: user.status,
+      isPlatformAdmin: isPlatformAdminUser(user),
       businessId: business._id,
     },
     business: {
@@ -165,6 +167,16 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
     );
   }
 
+  const isPlatformAdmin = isPlatformAdminUser(user);
+  const businessObj = user.business as any;
+
+  if (businessObj && businessObj.status && businessObj.status !== 'active' && !isPlatformAdmin) {
+    throw new AppError(
+      'This workspace has been suspended. Please contact your administrator or support.',
+      403
+    );
+  }
+
   user.lastLoginAt = new Date();
   await user.save();
 
@@ -178,8 +190,6 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
     service: 'authController',
   });
 
-  const businessObj = user.business as any;
-
   res.json({
     message: 'Login successful',
     accessToken,
@@ -189,6 +199,7 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
       email: user.email,
       role: user.role,
       status: user.status,
+      isPlatformAdmin,
       businessId: businessObj?._id,
     },
     business: businessObj
@@ -300,6 +311,7 @@ export const acceptInvite = asyncHandler(async (req: Request, res: Response) => 
       email: user.email,
       role: user.role,
       status: user.status,
+      isPlatformAdmin: isPlatformAdminUser(user),
       businessId: business._id,
     },
     business: {
@@ -331,6 +343,14 @@ export const getMe = asyncHandler(async (req: Request, res: Response) => {
   }
 
   const business = user.business as any;
+  const isPlatformAdmin = isPlatformAdminUser(user);
+
+  if (business && business.status && business.status !== 'active' && !isPlatformAdmin) {
+    throw new AppError(
+      'This workspace has been suspended. Please contact your administrator or support.',
+      403
+    );
+  }
 
   res.json({
     user: {
@@ -339,6 +359,7 @@ export const getMe = asyncHandler(async (req: Request, res: Response) => {
       email: user.email,
       role: user.role,
       status: user.status,
+      isPlatformAdmin,
       isEmailVerified: user.isEmailVerified,
       lastLoginAt: user.lastLoginAt,
       createdAt: user.createdAt,
@@ -385,6 +406,7 @@ export const updateProfile = asyncHandler(async (req: Request, res: Response) =>
       email: user.email,
       role: user.role,
       status: user.status,
+      isPlatformAdmin: isPlatformAdminUser(user),
       lastLoginAt: user.lastLoginAt,
       createdAt: user.createdAt,
     },
@@ -407,6 +429,18 @@ export const refreshToken = asyncHandler(async (req: Request, res: Response) => 
       await revokeRefreshToken(rotated.token);
       throw new AppError('User session is no longer active', 403);
     }
+
+    const business = user.business as any;
+    if (
+      business &&
+      business.status &&
+      business.status !== 'active' &&
+      !isPlatformAdminUser(user)
+    ) {
+      await revokeRefreshToken(rotated.token);
+      throw new AppError('This workspace has been suspended', 403);
+    }
+
     setRefreshTokenCookie(res, rotated.token);
     res.json({ accessToken: generateAccessToken(user) });
   } catch {
@@ -424,98 +458,6 @@ export const logout = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json({ message: 'Logged out successfully' });
 });
 
-// ----------------------------------------------------
-// 7. Demo 1-Click Login (Development / Sandbox)
-// ----------------------------------------------------
-export const demoLogin = asyncHandler(async (req: Request, res: Response) => {
-  // The demo shortcut grants admin access without a password. It must never
-  // be reachable in production, where it would be an unauthenticated
-  // backdoor into a real tenant.
-  if (env.NODE_ENV === 'production' && !env.ALLOW_DEMO_LOGIN) {
-    throw new AppError('Demo login is disabled in this environment', 403);
-  }
-
-  const role: UserRole = req.body.role === 'manager' || req.body.role === 'viewer' ? req.body.role : 'admin';
-
-  /**
-   * The demo workspace is shared by the three demo roles, so an admin, a
-   * manager and a viewer all see the same records.
-   */
-  const DEMO_BUSINESS_NAME = 'Acme Global Demo';
-  const demoEmail = `demo.${role}@acmeglobal.com`;
-
-  let business = await Business.findOne({ name: DEMO_BUSINESS_NAME });
-  let user = await User.findOne({ email: demoEmail });
-
-  if (!user) {
-    user = new User({
-      name: `Demo ${role.charAt(0).toUpperCase() + role.slice(1)}`,
-      email: demoEmail,
-      role,
-      status: 'active',
-      isEmailVerified: true,
-      lastLoginAt: new Date(),
-    });
-    await user.save();
-  }
-
-  if (!business) {
-    business = new Business({
-      name: DEMO_BUSINESS_NAME,
-      industry: 'Technology',
-      owner: user._id,
-      users: [user._id],
-      enabledModules: DEFAULT_MODULES,
-      settings: {
-        currency: 'INR',
-        // The pipeline stages are data now: they live on the Pipeline
-        // collection and are seeded on demand.
-        customFields: [],
-      },
-    });
-
-    user.business = business._id;
-    await Promise.all([business.save(), user.save()]);
-  } else {
-    let shouldSaveBusiness = false;
-    if (!business.owner) {
-      business.owner = user._id;
-      shouldSaveBusiness = true;
-    }
-    if (!business.users.some((u) => String(u) === String(user._id))) {
-      business.users.push(user._id);
-      shouldSaveBusiness = true;
-    }
-    if (shouldSaveBusiness) {
-      await business.save();
-    }
-  }
-
-  const accessToken = generateAccessToken(user);
-  const refreshTokenVal = await generateRefreshToken(user._id);
-  setRefreshTokenCookie(res, refreshTokenVal);
-
-  res.json({
-    message: `Logged in as Demo ${role}`,
-    accessToken,
-    user: {
-      id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      status: user.status,
-      businessId: business._id,
-    },
-    business: {
-      id: business._id,
-      name: business.name,
-      industry: business.industry,
-      enabledModules: business.enabledModules,
-      settings: business.settings,
-    },
-  });
-});
-
 export default {
   register,
   login,
@@ -524,5 +466,4 @@ export default {
   updateProfile,
   refreshToken,
   logout,
-  demoLogin,
 };

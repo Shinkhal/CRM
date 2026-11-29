@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import LandingNavbar from '../components/LandingNavbar';
+import { CONTACT_SALES_HREF, SALES_EMAIL } from '../config/sales.js';
 import {
   TrendingUp,
   Building2,
@@ -69,20 +70,20 @@ const Landing = () => {
 
           {/* Call to Actions */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 max-w-md mx-auto mb-10">
-            <Link
-              to="/register"
+            <a
+              href={CONTACT_SALES_HREF}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all"
             >
-              <span>Get Started Free</span>
+              <span>Book a Guided Demo</span>
               <ArrowRight className="w-4 h-4" />
-            </Link>
+            </a>
 
             <Link
-              to="/login?demo=true"
+              to="/login"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-sm shadow-xs hover:border-slate-300 transition-all"
             >
               <Zap className="w-4 h-4 text-amber-500" />
-              <span>Launch Live Demo</span>
+              <span>Sign In</span>
             </Link>
           </div>
 
@@ -195,7 +196,7 @@ const Landing = () => {
                 <div className="p-5 bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-xl">
                   <div className="flex items-center gap-2 mb-3">
                     <Sparkles className="w-5 h-5 text-purple-400" />
-                    <span className="font-bold text-sm text-white">Gemini Growth Recommendation</span>
+                    <span className="font-bold text-sm text-white">Groq GPT-OSS Growth Recommendation</span>
                   </div>
                   <p className="text-xs sm:text-sm text-slate-200 leading-relaxed mb-4">
                     High win probability detected for 2 deals in negotiation. Reach out to Rahul Verma (Apex Global) with standard onboarding terms to accelerate closing within 5 days.
@@ -250,7 +251,7 @@ const Landing = () => {
               <div className="w-11 h-11 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center mb-4">
                 <Sparkles className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-bold text-slate-900 mb-2">Gemini AI Growth Signals</h3>
+              <h3 className="text-base font-bold text-slate-900 mb-2">Groq GPT-OSS Growth Signals</h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                 Automated customer churn warnings, recommended sales touchpoints, and revenue pipeline projections powered by AI.
               </p>
@@ -327,23 +328,27 @@ const Landing = () => {
             Ready to streamline your customer growth?
           </h2>
           <p className="text-base text-slate-600 mt-3 max-w-xl mx-auto">
-            Get started in under 60 seconds. Launch an instant live demo or create your company workspace today.
+            Workspaces are provisioned by our team so your data, plan and security review are ready from day one. Tell us about your team at{' '}
+            <a href={CONTACT_SALES_HREF} className="font-semibold text-blue-700 hover:underline">
+              {SALES_EMAIL}
+            </a>
+            .
           </p>
 
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
-            <Link
-              to="/register"
+            <a
+              href={CONTACT_SALES_HREF}
               className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-md transition-colors"
             >
-              <span>Create Company Workspace</span>
+              <span>Contact Sales</span>
               <ArrowRight className="w-4 h-4" />
-            </Link>
+            </a>
             <Link
-              to="/login?demo=true"
+              to="/login"
               className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition-colors"
             >
               <Zap className="w-4 h-4 text-amber-500" />
-              <span>1-Click Sandbox Demo</span>
+              <span>Sign In to Your Workspace</span>
             </Link>
           </div>
         </div>

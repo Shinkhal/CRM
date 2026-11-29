@@ -1,92 +1,49 @@
-import { useState, useMemo } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/authContext.js';
 import { toast } from 'react-toastify';
 import {
   Building2,
   Mail,
   Lock,
-  User,
   Eye,
   EyeOff,
   ArrowRight,
-  Sparkles,
-  ShieldCheck,
-  CheckCircle2,
   AlertCircle,
-  Briefcase,
-  Zap,
+  ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
+import { CONTACT_SALES_HREF, SALES_EMAIL } from '../config/sales.js';
 
-const INDUSTRIES = [
-  'Technology',
-  'Finance & Banking',
-  'Healthcare',
-  'Retail & E-commerce',
-  'Manufacturing',
-  'Consulting',
-  'Real Estate',
-  'Education',
-  'General',
-];
+const ERROR_MESSAGES = {
+  contact_sales:
+    'Self-serve sign-up is closed. Contact our sales team and we will provision your workspace.',
+  workspace_suspended:
+    'This workspace is suspended. Please contact your administrator or our support team.',
+  account_inactive: 'This account is inactive. Please contact your administrator.',
+  oauth_failed: 'Google sign-in could not be completed. Please try again.',
+  no_email: 'Google did not return an email address. Please try again.',
+  invite_mismatch: 'Sign in with the email address that received the invitation.',
+  invalid_invite: 'That invitation is no longer valid. Ask your administrator for a new one.',
+  business_not_found: 'The invited workspace no longer exists. Please contact support.',
+  session_failed: 'Your session could not be established. Please sign in again.',
+};
 
-const CURRENCIES = [
-  { code: 'INR', symbol: '₹', label: 'INR (₹)' },
-  { code: 'USD', symbol: '$', label: 'USD ($)' },
-  { code: 'EUR', symbol: '€', label: 'EUR (€)' },
-  { code: 'GBP', symbol: '£', label: 'GBP (£)' },
-];
-
-const AuthPage = ({ initialTab = 'login' }) => {
-  const [activeTab, setActiveTab] = useState(initialTab);
+const AuthPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [searchParams] = useSearchParams();
 
-  const { login, register, demoLogin } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname || '/home';
 
-  // Login Form State
-  const [loginData, setLoginData] = useState({
-    email: '',
-    password: '',
-  });
+  const [loginData, setLoginData] = useState({ email: '', password: '' });
 
-  // Register Form State
-  const [registerData, setRegisterData] = useState({
-    adminName: '',
-    email: '',
-    password: '',
-    companyName: '',
-    industry: 'Technology',
-    currency: 'INR',
-  });
-
-  // Password strength calculator
-  const passwordStrength = useMemo(() => {
-    const pwd = activeTab === 'login' ? loginData.password : registerData.password;
-    if (!pwd) return { score: 0, label: '', color: 'bg-slate-200' };
-    let score = 0;
-    if (pwd.length >= 8) score++;
-    if (/[A-Z]/.test(pwd)) score++;
-    if (/[0-9]/.test(pwd)) score++;
-    if (/[^A-Za-z0-9]/.test(pwd)) score++;
-
-    switch (score) {
-      case 1:
-        return { score: 1, label: 'Weak', color: 'bg-rose-500' };
-      case 2:
-        return { score: 2, label: 'Fair', color: 'bg-amber-500' };
-      case 3:
-        return { score: 3, label: 'Good', color: 'bg-blue-500' };
-      case 4:
-        return { score: 4, label: 'Strong', color: 'bg-emerald-500' };
-      default:
-        return { score: 0, label: '', color: 'bg-slate-200' };
-    }
-  }, [activeTab, loginData.password, registerData.password]);
+  const queryError = ERROR_MESSAGES[searchParams.get('error')] || '';
+  const visibleError = error || queryError;
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
@@ -94,33 +51,12 @@ const AuthPage = ({ initialTab = 'login' }) => {
     setLoading(true);
 
     try {
-      await login(loginData.email, loginData.password);
+      const data = await login(loginData.email, loginData.password);
       toast.success('Welcome back!');
-      navigate(from, { replace: true });
+      navigate(data?.user?.isPlatformAdmin ? '/platform' : from, { replace: true });
     } catch (err) {
       console.error('Login error:', err);
       setError(err.response?.data?.message || 'Invalid email or password');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleRegisterSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-
-    if (registerData.password.length < 8) {
-      return setError('Password must be at least 8 characters long');
-    }
-
-    setLoading(true);
-    try {
-      await register(registerData);
-      toast.success('Workspace created successfully! 🚀');
-      navigate('/home', { replace: true });
-    } catch (err) {
-      console.error('Registration error:', err);
-      setError(err.response?.data?.message || 'Failed to create workspace. Email may already be in use.');
     } finally {
       setLoading(false);
     }
@@ -130,28 +66,13 @@ const AuthPage = ({ initialTab = 'login' }) => {
     window.location.href = `${import.meta.env.VITE_BACKEND_URL}/auth/google`;
   };
 
-  const handleDemoSignIn = async (role) => {
-    setError('');
-    setLoading(true);
-    try {
-      await demoLogin(role);
-      toast.success(`Logged in as Demo ${role.toUpperCase()} ⚡`);
-      navigate('/home', { replace: true });
-    } catch (err) {
-      console.error('Demo login error:', err);
-      setError(err.response?.data?.message || 'Failed to launch demo account');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <div className="min-h-screen bg-[#F6F7FA] flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative overflow-hidden font-sans">
       {/* Subtle physical millimeter grid pattern background */}
-      <div 
+      <div
         className="absolute inset-0 pointer-events-none opacity-40"
         style={{
-          backgroundImage: `radial-gradient(#CBD2DF 1px, transparent 1px)`,
+          backgroundImage: 'radial-gradient(#CBD2DF 1px, transparent 1px)',
           backgroundSize: '24px 24px',
         }}
       />
@@ -159,272 +80,100 @@ const AuthPage = ({ initialTab = 'login' }) => {
       {/* Brand Header */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center relative z-10">
         <Link to="/" className="inline-flex items-center gap-3 group">
-          <div className="w-12 h-12 rounded-2xl bg-white border border-[#E2E6EE] shadow-xs flex items-center justify-center text-[#181E29] group-hover:scale-105 transition-transform"
-               style={{ boxShadow: '0 1px 2px rgba(15,23,42,0.06), inset 0 1px 0 #FFF' }}>
+          <div
+            className="w-12 h-12 rounded-2xl bg-white border border-[#E2E6EE] shadow-xs flex items-center justify-center text-[#181E29] group-hover:scale-105 transition-transform"
+            style={{ boxShadow: '0 1px 2px rgba(15,23,42,0.06), inset 0 1px 0 #FFF' }}
+          >
             <Building2 className="w-7 h-7 text-[#181E29]" />
           </div>
           <span className="font-heading text-2xl font-black text-[#111827] tracking-tight">
             Nexus
           </span>
         </Link>
-        <p className="mt-2 text-xs font-medium text-[#6B7280]">
-          Workspace Access
-        </p>
+        <p className="mt-2 text-xs font-medium text-[#6B7280]">Workspace Access</p>
       </div>
 
       {/* Auth Card */}
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md relative z-10 px-4 sm:px-0">
         <div className="skeuo-plate p-6 sm:p-8 bg-white border border-[#E2E6EE]">
-          {/* Tab Switcher */}
-          <div className="flex skeuo-well p-1 border border-[#CBD2DF] mb-6 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('login');
-                setError('');
-              }}
-              className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
-                activeTab === 'login'
-                  ? 'bg-white text-[#111827] shadow-xs font-bold border border-[#CBD2DF]'
-                  : 'text-[#6B7280] hover:text-[#111827]'
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('register');
-                setError('');
-              }}
-              className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
-                activeTab === 'register'
-                  ? 'bg-white text-[#111827] shadow-xs font-bold border border-[#CBD2DF]'
-                  : 'text-[#6B7280] hover:text-[#111827]'
-              }`}
-            >
-              Register Company
-            </button>
+          <div className="mb-6">
+            <h1 className="text-lg font-bold text-[#111827] tracking-tight">Sign in</h1>
+            <p className="mt-1 text-xs text-[#6B7280]">
+              Use the account your organization administrator created for you.
+            </p>
           </div>
 
-          {/* Error Banner */}
-          {error && (
+          {visibleError && (
             <div className="mb-5 p-3.5 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2.5 text-rose-700 text-xs">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
-              <span>{error}</span>
+              <span>{visibleError}</span>
             </div>
           )}
 
-          {/* SIGN IN TAB */}
-          {activeTab === 'login' && (
-            <form onSubmit={handleLoginSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-[#374151] uppercase tracking-wider mb-1.5 font-mono">
-                  Work Email
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-3" />
-                  <input
-                    type="email"
-                    required
-                    placeholder="name@company.com"
-                    value={loginData.email}
-                    onChange={(e) => setLoginData({ ...loginData, email: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2.5 skeuo-well bg-[#EEF1F6] border border-[#CBD2DF] rounded-xl text-sm text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#181E29]/20 transition-all"
-                  />
-                </div>
+          <form onSubmit={handleLoginSubmit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-[#374151] uppercase tracking-wider mb-1.5 font-mono">
+                Work Email
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-3" />
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="name@company.com"
+                  value={loginData.email}
+                  onChange={(e) => setLoginData({ ...loginData, email: e.target.value })}
+                  className="w-full pl-10 pr-4 py-2.5 skeuo-well bg-[#EEF1F6] border border-[#CBD2DF] rounded-xl text-sm text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#181E29]/20 transition-all"
+                />
               </div>
+            </div>
 
-              <div>
-                <label className="block text-xs font-bold text-[#374151] uppercase tracking-wider mb-1.5 font-mono">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-3" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    placeholder="••••••••"
-                    value={loginData.password}
-                    onChange={(e) => setLoginData({ ...loginData, password: e.target.value })}
-                    className="w-full pl-10 pr-10 py-2.5 skeuo-well bg-[#EEF1F6] border border-[#CBD2DF] rounded-xl text-sm text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#181E29]/20 transition-all"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="text-[#9CA3AF] hover:text-[#4B5563] absolute right-3.5 top-3"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
+            <div>
+              <label className="block text-xs font-bold text-[#374151] uppercase tracking-wider mb-1.5 font-mono">
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-3" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  value={loginData.password}
+                  onChange={(e) => setLoginData({ ...loginData, password: e.target.value })}
+                  className="w-full pl-10 pr-10 py-2.5 skeuo-well bg-[#EEF1F6] border border-[#CBD2DF] rounded-xl text-sm text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#181E29]/20 transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="text-[#9CA3AF] hover:text-[#4B5563] absolute right-3.5 top-3"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
+            </div>
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="skeuo-button-dark w-full mt-2 py-3 px-4 text-sm font-bold gap-2 disabled:opacity-50"
-              >
-                <span>{loading ? 'Authenticating...' : 'Sign In to Workspace'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
-          )}
-
-          {/* REGISTER COMPANY TAB */}
-          {activeTab === 'register' && (
-            <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-[#374151] uppercase tracking-wider mb-1 font-mono">
-                    Your Name *
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-[#9CA3AF] absolute left-3 top-2.5" />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Jane Doe"
-                      value={registerData.adminName}
-                      onChange={(e) => setRegisterData({ ...registerData, adminName: e.target.value })}
-                      className="w-full pl-9 pr-3 py-2 skeuo-well bg-[#EEF1F6] border border-[#CBD2DF] rounded-xl text-xs text-[#111827] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#181E29]/20"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#374151] uppercase tracking-wider mb-1 font-mono">
-                    Work Email *
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-[#9CA3AF] absolute left-3 top-2.5" />
-                    <input
-                      type="email"
-                      required
-                      placeholder="jane@company.com"
-                      value={registerData.email}
-                      onChange={(e) => setRegisterData({ ...registerData, email: e.target.value })}
-                      className="w-full pl-9 pr-3 py-2 skeuo-well bg-[#EEF1F6] border border-[#CBD2DF] rounded-xl text-xs text-[#111827] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#181E29]/20"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#374151] uppercase tracking-wider mb-1 font-mono">
-                  Password (min 8 chars) *
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-2.5" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    placeholder="••••••••"
-                    value={registerData.password}
-                    onChange={(e) => setRegisterData({ ...registerData, password: e.target.value })}
-                    className="w-full pl-10 pr-10 py-2 skeuo-well bg-[#EEF1F6] border border-[#CBD2DF] rounded-xl text-xs text-[#111827] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#181E29]/20"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="text-[#9CA3AF] hover:text-[#4B5563] absolute right-3.5 top-2.5"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-                {/* Password strength meter */}
-                {registerData.password && (
-                  <div className="mt-1.5 flex items-center gap-1.5">
-                    <div className="flex-1 h-1 bg-[#EEF1F6] border border-[#E2E6EE] rounded-full overflow-hidden flex gap-1">
-                      {[1, 2, 3, 4].map((step) => (
-                        <div
-                          key={step}
-                          className={`h-full flex-1 transition-all ${
-                            step <= passwordStrength.score ? passwordStrength.color : 'bg-[#E2E6EE]'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    <span className="text-[10px] text-[#6B7280] font-semibold">
-                      {passwordStrength.label}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <div className="pt-2 border-t border-[#E2E6EE]">
-                <label className="block text-xs font-bold text-[#374151] uppercase tracking-wider mb-1 font-mono">
-                  Company / Organization Name *
-                </label>
-                <div className="relative">
-                  <Building2 className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-2.5" />
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Acme Corporation"
-                    value={registerData.companyName}
-                    onChange={(e) => setRegisterData({ ...registerData, companyName: e.target.value })}
-                    className="w-full pl-10 pr-3 py-2 skeuo-well bg-[#EEF1F6] border border-[#CBD2DF] rounded-xl text-xs text-[#111827] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#181E29]/20"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-[#374151] uppercase tracking-wider mb-1 font-mono">
-                    Industry
-                  </label>
-                  <select
-                    value={registerData.industry}
-                    onChange={(e) => setRegisterData({ ...registerData, industry: e.target.value })}
-                    className="w-full px-3 py-2 skeuo-well bg-[#EEF1F6] border border-[#CBD2DF] rounded-xl text-xs text-[#111827] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#181E29]/20"
-                  >
-                    {INDUSTRIES.map((ind) => (
-                      <option key={ind} value={ind}>
-                        {ind}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#374151] uppercase tracking-wider mb-1 font-mono">
-                    Currency
-                  </label>
-                  <select
-                    value={registerData.currency}
-                    onChange={(e) => setRegisterData({ ...registerData, currency: e.target.value })}
-                    className="w-full px-3 py-2 skeuo-well bg-[#EEF1F6] border border-[#CBD2DF] rounded-xl text-xs text-[#111827] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#181E29]/20"
-                  >
-                    {CURRENCIES.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="skeuo-button-dark w-full mt-3 py-3 px-4 text-sm font-bold gap-2 disabled:opacity-50"
-              >
-                <span>{loading ? 'Creating Workspace...' : 'Launch CRM Workspace'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
-          )}
+            <button
+              type="submit"
+              disabled={loading}
+              className="skeuo-button-dark w-full mt-2 py-3 px-4 text-sm font-bold gap-2 disabled:opacity-50"
+            >
+              <span>{loading ? 'Authenticating...' : 'Sign In to Workspace'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </form>
 
           {/* Social Google Divider */}
           <div className="my-5 flex items-center">
-            <div className="flex-1 border-t border-[#E2E6EE]"></div>
+            <div className="flex-1 border-t border-[#E2E6EE]" />
             <span className="px-3 text-[10px] text-[#9CA3AF] font-bold uppercase tracking-wider font-mono">
               Or continue with
             </span>
-            <div className="flex-1 border-t border-[#E2E6EE]"></div>
+            <div className="flex-1 border-t border-[#E2E6EE]" />
           </div>
 
-          {/* Google OAuth Button */}
           <button
             type="button"
             onClick={handleGoogleLogin}
@@ -451,34 +200,23 @@ const AuthPage = ({ initialTab = 'login' }) => {
             <span>Google Account</span>
           </button>
 
-          {/* Quick Demo Sandbox Access */}
+          {/* Sales-assisted onboarding */}
           <div className="mt-6 pt-5 border-t border-[#E2E6EE]">
             <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#6B7280] uppercase tracking-wider mb-2.5 font-mono">
-              <Zap className="w-3.5 h-3.5 text-[#D97706]" />
-              <span>Instant Demo Sandbox Access</span>
+              <Sparkles className="w-3.5 h-3.5 text-[#2563EB]" />
+              <span>Need a workspace?</span>
             </div>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => handleDemoSignIn('admin')}
-                className="skeuo-button py-1.5 px-2 text-[11px] font-bold text-[#111827]"
-              >
-                ⚡ Admin
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDemoSignIn('manager')}
-                className="skeuo-button py-1.5 px-2 text-[11px] font-bold text-[#111827]"
-              >
-                ⚡ Manager
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDemoSignIn('viewer')}
-                className="skeuo-button py-1.5 px-2 text-[11px] font-bold text-[#6B7280]"
-              >
-                ⚡ Viewer
-              </button>
+            <p className="text-xs text-[#4B5563] leading-relaxed">
+              Nexus is provisioned by our team so every organization starts with the
+              right plan, modules and security review. Contact sales at{' '}
+              <a href={CONTACT_SALES_HREF} className="font-semibold text-[#1D4ED8] hover:underline">
+                {SALES_EMAIL}
+              </a>
+              .
+            </p>
+            <div className="mt-3 flex items-center gap-1.5 text-[11px] text-[#6B7280]">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Invited by a teammate? Use the link in your invitation email.</span>
             </div>
           </div>
         </div>

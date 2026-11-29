@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { Building2, Sparkles, ArrowRight } from 'lucide-react';
+import { Building2, ArrowRight } from 'lucide-react';
+import { CONTACT_SALES_HREF } from '../config/sales.js';
 
 const LandingNavbar = () => {
   return (
@@ -36,13 +37,13 @@ const LandingNavbar = () => {
             <a href="#security" className="hover:text-[#111827] transition-colors">
               Security
             </a>
-            <Link 
-              to="/login?demo=true" 
+            <a
+              href={CONTACT_SALES_HREF}
               className="skeuo-badge hover:bg-[#EEF1F6] transition-colors text-[#181E29]"
             >
               <span className="skeuo-led-amber" />
-              <span>Instant Demo</span>
-            </Link>
+              <span>Talk to Sales</span>
+            </a>
           </div>
 
           {/* Auth Action Buttons */}
@@ -53,13 +54,13 @@ const LandingNavbar = () => {
             >
               Sign In
             </Link>
-            <Link
-              to="/register"
+            <a
+              href={CONTACT_SALES_HREF}
               className="skeuo-button-dark text-xs sm:text-sm py-2 px-4 gap-1.5"
             >
-              <span>Register</span>
+              <span>Contact Sales</span>
               <ArrowRight className="w-3.5 h-3.5 opacity-80" />
-            </Link>
+            </a>
           </div>
         </div>
       </div>

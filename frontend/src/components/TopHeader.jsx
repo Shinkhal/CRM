@@ -264,6 +264,17 @@ const TopHeader = ({ onOpenMobile, onOpenSearch }) => {
                     </Link>
                   )}
 
+                  {user.isPlatformAdmin && (
+                    <Link
+                      to="/platform"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition-colors"
+                    >
+                      <Shield className="w-4 h-4 text-slate-400" />
+                      <span>Platform Console</span>
+                    </Link>
+                  )}
+
                   <Link
                     to="/store"
                     onClick={() => setUserMenuOpen(false)}

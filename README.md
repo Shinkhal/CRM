@@ -9,7 +9,7 @@
 A full-stack, multi-tenant CRM built with Node.js + Express + TypeScript + MongoDB
 and a React 19 + Vite + Tailwind v4 frontend. It ships a data-driven sales pipeline,
 lead lifecycle with automatic scoring, a field-level audit trail, marketing campaigns
-with templates and one-click unsubscribe, and a Gemini-powered insights layer.
+with templates and one-click unsubscribe, and a Groq GPT-OSS-powered insights layer.
 
 The domain model was designed against a benchmark of Zoho CRM, HubSpot CRM and
 Frappe CRM — see **[docs/crm_benchmark.md](docs/crm_benchmark.md)** for the
@@ -108,10 +108,15 @@ See [production hardening and deployment notes](docs/production-hardening.md) fo
   navigation palette.
 
 ### 🔐 Authentication and access
-* Email/password with **argon2id**, Google OAuth 2.0, and a one-click demo sandbox.
+* Email/password with **argon2id**, Google OAuth 2.0, and invitation-only onboarding.
+* Public self-serve signup and the demo sandbox were removed. Workspaces are
+  provisioned from the cross-tenant **platform console** by a platform administrator;
+  everyone else joins through a team invitation.
 * Access token (15 min) + refresh token in an httpOnly cookie (7 days).
-* Three roles — `admin`, `manager`, `viewer` — enforced on every route.
-* `/auth/demo-login` is **blocked in production** unless `ALLOW_DEMO_LOGIN` is set.
+* Three tenant roles — `admin`, `manager`, `viewer` — enforced on every route.
+* A separate `isPlatformAdmin` capability (database flag or `PLATFORM_ADMIN_EMAILS`)
+  grants the `/platform` console: tenant creation, plan and module changes,
+  suspension, reactivation and cascade delete.
 
 ---
 
@@ -126,6 +131,29 @@ See [production hardening and deployment notes](docs/production-hardening.md) fo
 > There is no `owner` role. `Business.owner` is a field that points at the admin who
 > created the workspace.
 
+### Platform administrators
+
+Tenant roles are scoped to one workspace. A platform administrator is a separate
+capability stored as `User.isPlatformAdmin` and/or listed in `PLATFORM_ADMIN_EMAILS`.
+They sign in through the same `/login` form and land on `/platform`, where they can:
+
+* see cross-tenant totals for workspaces, users, pipeline value and revenue;
+* search workspaces and drill into their users and record counts;
+* provision an organization together with its first admin account;
+* change plan, enabled modules, status and currency;
+* suspend, reactivate or cascade-delete a tenant.
+
+Bootstrap the first one (or promote an existing account):
+
+```bash
+cd backend
+npm run seed:platform-admin -- admin@yourcompany.com 'A-strong-password' 'Platform Admin'
+```
+
+A suspended workspace blocks logins, token refreshes and every authenticated
+request for its members immediately; platform administrators are exempt so they can
+support the tenant.
+
 ---
 
 ## 🛠️ Stack
@@ -134,7 +162,7 @@ See [production hardening and deployment notes](docs/production-hardening.md) fo
 |---|---|
 | Frontend | React 19, Vite 6, Tailwind CSS v4, React Router 7, lucide-react, react-toastify |
 | Backend | Node.js, Express 5, TypeScript 6, Mongoose 8, MongoDB, Redis (Upstash / ioredis) |
-| AI | Google Gemini (`gemini-3.8-flash`, with a model fallback chain) |
+| AI | Groq (`openai/gpt-oss-120b`, OpenAI-compatible chat completions, configurable fallback) |
 | Messaging | Nodemailer (SMTP), WhatsApp API variables reserved |
 | Auth | argon2id, jsonwebtoken, Passport.js (Google OAuth 2.0) |
 | Session | connect-redis with an in-memory fallback |
@@ -209,10 +237,11 @@ RATE_LIMIT_AI_MAX=300
 Optional:
 
 ```env
-GOOGLE_GEMINI_API_KEY=...    # AI segmentation, message generation, growth insights
-GEMINI_MODEL=gemini-3.8-flash
 GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
+GROQ_API_KEY=...             # AI segmentation, message generation, growth insights
+GROQ_MODEL=openai/gpt-oss-120b
+PLATFORM_ADMIN_EMAILS=...    # comma separated allow list for the platform console
 SMTP_HOST=...
 SMTP_PORT=587
 SMTP_USER=...
@@ -220,7 +249,6 @@ SMTP_PASS=...
 SMTP_FROM=...
 WHATSAPP_API_URL=...         # reserved, not wired up yet
 WHATSAPP_API_KEY=...         # reserved, not wired up yet
-ALLOW_DEMO_LOGIN=            # only ever set this outside production
 ```
 
 ### Frontend
@@ -234,6 +262,7 @@ npm run dev
 
 ```env
 VITE_BACKEND_URL=http://localhost:5000
+VITE_SALES_EMAIL=sales@yourcompany.com   # inbox for workspace requests
 ```
 
 ➡️ [http://localhost:5173](http://localhost:5173)

@@ -2,7 +2,7 @@
 
 # 🧠 Mini CRM – Backend (Node.js + MongoDB)
 
-This is the **Node.js + Express** backend for the Mini CRM app. It handles customer and order ingestion, campaign logic, delivery simulation, authentication, and AI integrations using Google Gemini.
+This is the **Node.js + Express** backend for the Mini CRM app. It handles customer and order ingestion, campaign logic, delivery simulation, authentication, and multi-tenant workspace administration, with AI integrations using Groq GPT-OSS.
 
 ---
 
@@ -12,7 +12,7 @@ This is the **Node.js + Express** backend for the Mini CRM app. It handles custo
 - MongoDB + Mongoose
 - Passport.js (Google OAuth)
 - JWT for route protection
-- Google Gemini AI API (gemini-2.0-flash)
+- Groq GPT-OSS API (`openai/gpt-oss-120b` via the OpenAI-compatible endpoint)
 - dotenv, cookie-parser, cors, express-session
 
 ---
@@ -26,7 +26,7 @@ backend/
 ├── controllers/        # CRUD logic for each feature
 ├── routes/             # All REST API endpoints
 ├── middleware/         # Auth middleware
-├── services/           # AI logic (Google Gemini)
+├── services/           # AI logic (Groq GPT-OSS) and domain services
 ├── config/             # MongoDB connection
 ├── auth/               # Google OAuth setup
 └── server.js           # Entry point
@@ -55,9 +55,19 @@ CLIENT_URL=http://localhost:5173
 
 GOOGLE_CLIENT_ID=your_google_client_id
 GOOGLE_CLIENT_SECRET=your_google_client_secret
-
-GOOGLE_GEMINI_API_KEY=your_gemini_api_key
 ```
+
+###### AI and platform administration
+
+```env
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-120b
+PLATFORM_ADMIN_EMAILS=admin@yourcompany.com
+```
+
+`GROQ_API_KEY` is required for the three AI endpoints. `PLATFORM_ADMIN_EMAILS` is an
+optional comma separated allow list that bootstraps platform console access; the
+durable flag is `User.isPlatformAdmin`.
 
 ### 3. Run Dev Server
 
@@ -111,7 +121,7 @@ npm run dev
 
 ---
 
-## 🧠 Gemini AI Output
+## 🧠 Groq GPT-OSS AI Output
 
 **Prompt:**
 
@@ -119,12 +129,12 @@ npm run dev
 "Users who spent over 10000 and ordered less than 3 times"
 ```
 
-**Gemini Output:**
+**Model output (validated against the field/operator allow list):**
 
 ```json
 {
-  "spent": { "$gt": 10000 },
-  "orders": { "$lt": 3 }
+  "totalSpend": { "gt": 10000 },
+  "totalOrders": { "lt": 3 }
 }
 ```
 

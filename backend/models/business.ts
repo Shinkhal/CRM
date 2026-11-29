@@ -32,9 +32,16 @@ export const DEFAULT_MODULES = [
   'tasks',
 ];
 
+export type BusinessStatus = 'active' | 'suspended' | 'archived';
+export type BusinessPlan = 'starter' | 'professional' | 'enterprise';
+
 export interface IBusiness {
   name: string;
   industry?: string;
+  status?: BusinessStatus;
+  plan?: BusinessPlan;
+  suspendedAt?: Date;
+  suspensionReason?: string;
   owner: Types.ObjectId;
   users: Types.ObjectId[];
   pendingInvites: IPendingInvite[];
@@ -48,8 +55,22 @@ export type BusinessDocument = IBusiness & Document;
 
 const businessSchema = new mongoose.Schema<IBusiness>(
   {
-    name: { type: String, required: true },
+    name: { type: String, required: true, trim: true },
     industry: { type: String },
+    status: {
+      type: String,
+      enum: ['active', 'suspended', 'archived'],
+      default: 'active',
+      index: true,
+    },
+    plan: {
+      type: String,
+      enum: ['starter', 'professional', 'enterprise'],
+      default: 'starter',
+      index: true,
+    },
+    suspendedAt: { type: Date },
+    suspensionReason: { type: String, trim: true, maxlength: 500 },
     owner: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     users: [
       {

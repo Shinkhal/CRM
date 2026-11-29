@@ -239,11 +239,20 @@ export const getForecast = asyncHandler(async (req: Request, res: Response) => {
   start.setUTCHours(0, 0, 0, 0);
   start.setUTCMonth(start.getUTCMonth() - (months - 1));
 
+  /**
+   * The aggregation must be bounded on both sides. Matching only
+   * `expectedCloseDate >= start` pulled deals from every future period into
+   * the result, which produced more buckets than the requested window and
+   * inflated the totals.
+   */
+  const end = new Date(start);
+  end.setUTCMonth(end.getUTCMonth() + months);
+
   const rows = await Deal.aggregate([
     {
       $match: {
         business: new Types.ObjectId(businessId),
-        expectedCloseDate: { $gte: start, $exists: true },
+        expectedCloseDate: { $gte: start, $lt: end, $exists: true },
       },
     },
     {

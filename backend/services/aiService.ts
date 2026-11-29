@@ -1,70 +1,126 @@
-import { GoogleGenAI } from '@google/genai';
 import { env } from '../config/env.js';
 import { logger } from '../utils/logger.js';
 
-let ai: GoogleGenAI | undefined;
-
 /**
- * Model identifiers move. When a model is retired the API answers with a
- * 404 that names the replacement, so the request is retried against the next
- * candidate instead of failing the whole request.
+ * AI generation is backed by Groq's OpenAI-compatible chat completions API
+ * (GPT-OSS models).
+ *
+ * The previous Gemini SDK integration was replaced because the configured
+ * model family was retired and the SDK added a heavyweight dependency for a
+ * single HTTP call. The provider is now a plain `fetch`, so swapping the base
+ * URL (for example to a self-hosted gateway) is a configuration change.
  */
 const MODEL_CANDIDATES = [
-  env.GEMINI_MODEL || 'gemini-3.8-flash',
-  'gemini-2.0-flash',
-  'gemini-1.5-flash-8b',
+  env.GROQ_MODEL || 'openai/gpt-oss-120b',
+  'openai/gpt-oss-20b',
 ];
+
+const AI_TIMEOUT_MS = 30_000;
 
 const isModelUnavailable = (error: unknown): boolean => {
   const message = error instanceof Error ? error.message : String(error);
-  return /no longer available|not found|404/i.test(message);
+  return /model_not_found|decommissioned|no longer available|does not exist|not found|404/i.test(
+    message
+  );
 };
+
+interface ChatOptions {
+  temperature?: number;
+  maxTokens?: number;
+  system?: string;
+}
 
 /**
- * The model call is bounded. Without a timeout the HTTP request hung for as
- * long as the provider took, and the timer was never cleared, so every call
- * left a dangling timer behind.
+ * Calls the chat completions endpoint and returns the assistant text.
+ *
+ * A timeout is enforced with an AbortController instead of racing a promise:
+ * the underlying socket is actually cancelled, so a slow provider cannot
+ * leave a dangling request behind.
  */
-const AI_TIMEOUT_MS = 30_000;
-
-const withTimeout = async <T>(promise: Promise<T>, timeoutMs = AI_TIMEOUT_MS): Promise<T> => {
-  let timer: NodeJS.Timeout | undefined;
-  try {
-    const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('AI request timeout')), timeoutMs);
-    });
-    return await Promise.race([promise, timeout]);
-  } finally {
-    if (timer) clearTimeout(timer);
+const chat = async (prompt: string, options: ChatOptions = {}): Promise<string> => {
+  if (!env.GROQ_API_KEY) {
+    throw new Error('AI service is not configured');
   }
-};
 
-const generateContent = async (contents: any, generationConfig?: any): Promise<any> => {
-  if (!env.GOOGLE_GEMINI_API_KEY) throw new Error('AI service is not configured');
-  ai ??= new GoogleGenAI({ apiKey: env.GOOGLE_GEMINI_API_KEY });
   let lastError: unknown;
 
   for (const model of MODEL_CANDIDATES) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
+
     try {
-      const response: any = await withTimeout(
-        (ai.models as any).generateContent({
-          model,
-          contents,
-          ...(generationConfig ? { config: generationConfig } : {}),
-        })
+      const response = await fetch(
+        `${env.GROQ_BASE_URL.replace(/\/+$/, '')}/chat/completions`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${env.GROQ_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model,
+            messages: [
+              {
+                role: 'system',
+                content:
+                  options.system ||
+                  'You are the AI assistant inside a multi-tenant B2B CRM. Follow the requested output format exactly and never invent customer data.',
+              },
+              { role: 'user', content: prompt },
+            ],
+            temperature: options.temperature ?? 0.2,
+            max_tokens: options.maxTokens ?? 700,
+          }),
+          signal: controller.signal,
+        }
       );
-      return response;
+
+      const raw = await response.text();
+
+      if (!response.ok) {
+        const error = new Error(
+          `Groq API error (${response.status}): ${raw.slice(0, 500)}`
+        );
+        if (isModelUnavailable(error)) {
+          lastError = error;
+          logger.warn('Groq model unavailable, trying the next candidate', {
+            model,
+            service: 'aiService',
+          });
+          continue;
+        }
+        throw error;
+      }
+
+      let parsed: any;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        throw new Error('Groq returned a non-JSON response');
+      }
+
+      const content = parsed?.choices?.[0]?.message?.content;
+      if (typeof content !== 'string' || !content.trim()) {
+        throw new Error('Empty response from Groq');
+      }
+
+      return content.trim();
     } catch (error) {
-      lastError = error;
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new Error('AI request timeout');
+      }
       if (!isModelUnavailable(error)) throw error;
-      logger.warn('Gemini model unavailable, trying the next candidate', {
+      lastError = error;
+      logger.warn('Groq model unavailable, trying the next candidate', {
         model,
         service: 'aiService',
       });
+    } finally {
+      clearTimeout(timer);
     }
   }
 
-  throw lastError;
+  throw lastError instanceof Error ? lastError : new Error('AI request failed');
 };
 
 export const generateSegmentQuery = async (prompt: string): Promise<Record<string, any>> => {
@@ -99,14 +155,7 @@ export const generateSegmentQuery = async (prompt: string): Promise<Record<strin
   ${prompt}
   `.trim();
 
-  const response: any = await generateContent([
-    {
-      role: 'user',
-      parts: [{ text: fullPrompt }],
-    },
-  ]);
-
-  const text = response?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  const text = await chat(fullPrompt, { temperature: 0 });
 
   const cleanJsonText = text
     .replace(/^```(?:json)?\s*/i, '')
@@ -166,16 +215,9 @@ export const suggestMessages = async (context: string): Promise<string> => {
   ${context}
 `.trim();
 
-  const response: any = await generateContent([
-    {
-      role: 'user',
-      parts: [{ text: fullPrompt }],
-    },
-  ]);
-
-  const text = response?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  const text = await chat(fullPrompt, { temperature: 0.7, maxTokens: 80 });
   if (!text) {
-    throw new Error('Empty response from Gemini');
+    throw new Error('Empty response from the AI provider');
   }
 
   return text.trim();
@@ -253,7 +295,6 @@ export const generateGrowthInsights = async (
       });
     };
 
-
     const prompt = `
 You are a CRM growth consultant analyzing business data for actionable insights.
 
@@ -281,24 +322,7 @@ Campaigns: ${JSON.stringify(sanitizeData(sampleCampaigns, ALLOWED_FIELDS.campaig
 Logs: ${JSON.stringify(sanitizeData(sampleLogs, ALLOWED_FIELDS.logs))}
 `.trim();
 
-    const response = await generateContent(
-      [
-        {
-          role: 'user',
-          parts: [{ text: prompt }],
-        },
-      ],
-      {
-        maxOutputTokens: 500,
-        temperature: 0.7,
-      }
-    );
-
-    if (!response?.candidates?.[0]?.content?.parts?.[0]?.text) {
-      throw new Error('Invalid AI response structure');
-    }
-
-    const text = response.candidates[0].content.parts[0].text;
+    const text = await chat(prompt, { temperature: 0.7, maxTokens: 500 });
 
     const insights = text
       .split('\n')

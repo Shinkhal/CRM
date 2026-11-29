@@ -11,9 +11,9 @@ Object.assign(process.env, {
   MONGODB_DB_NAME: `crm_regression_${process.pid}`, JWT_SECRET: 'a'.repeat(40),
   REFRESH_TOKEN_SECRET: 'b'.repeat(40), SESSION_SECRET: 'c'.repeat(40),
   CLIENT_URL: 'https://app.test', SERVER_URL: 'https://api.test', ALLOWED_ORIGINS: 'https://app.test',
-  GOOGLE_CLIENT_ID: 'test', GOOGLE_CLIENT_SECRET: 'test', ALLOW_DEMO_LOGIN: 'false',
+  GOOGLE_CLIENT_ID: 'test', GOOGLE_CLIENT_SECRET: 'test',
   UPSTASH_REDIS_REST_URL: '', UPSTASH_REDIS_REST_TOKEN: '', REDIS_URL: '', REDIS_TCP_URL: '',
-  GOOGLE_GEMINI_API_KEY: '', SMTP_HOST: '127.0.0.1', SMTP_USER: '', SMTP_PASS: '',
+  GROQ_API_KEY: '', GROQ_MODEL: 'openai/gpt-oss-120b', SMTP_HOST: '127.0.0.1', SMTP_USER: '', SMTP_PASS: '',
   SMTP_FROM: 'test@example.test', SMTP_SECURE: 'false',
 });
 const messages: string[] = [];
@@ -136,10 +136,8 @@ await test('production regressions against isolated MongoDB and SMTP', async t =
     assert.equal((await request('/auth/logout', {}, next.cookie)).status, 200);
     assert.equal((await request('/auth/refresh', {}, next.cookie)).status, 403);
   });
-  await t.test('false demo flag blocks production login', async () => {
-    assert.equal(env.ALLOW_DEMO_LOGIN, false); env.NODE_ENV = 'production';
-    try { assert.equal((await request('/auth/demo-login', {})).status, 403); }
-    finally { env.NODE_ENV = 'test'; }
+  await t.test('the public demo login endpoint is not routable', async () => {
+    assert.equal((await request('/auth/demo-login', {})).status, 404);
   });
   const startOAuth = async (inviteToken?: string) => {
     const start = await request('/auth/google' + (inviteToken ? `?inviteToken=${inviteToken}` : ''));
